@@ -1,0 +1,7 @@
+overall_ok=True
+pytest.ok=True
+pytest.details=pytest exited with code 0
+requirements.ok=True
+requirements.details=requirements.txt does not list external 'mock'
+test_imports.ok=True
+test_imports.details=tests/test_mock_usage.py uses unittest.mock
