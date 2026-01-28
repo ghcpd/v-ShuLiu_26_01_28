@@ -1,0 +1,132 @@
+1. **Role & Objective**
+You are a senior Python infrastructure engineer. Your objective is to, in a single run, fully fix and modernize a small Python project that was abstracted from the real PR https://github.com/fake-useragent/fake-useragent/pull/141. Your work will be evaluated on three maintenance categories:
+- Dependency upgrade / cleanup
+- CI/CD (GitHub Actions workflow correctness)
+- Chore (build / test scripts and configuration tidiness)
+
+2. **Inputs & Context**
+- You are working in the current directory that already contains at least the following files and folders:
+  - requirements.txt
+  - src/
+    - app.py  (contains a trivial public function `add(a, b)`)
+  - tests/
+    - test_mock_usage.py  (currently imports `mock` and uses `mock.Mock`)
+  - .github/workflows/
+    - tests.yml  (a GitHub Actions workflow that runs pytest in CI but currently only installs pytest)
+  - scripts/
+    - run_tests_local.py  (runs `pytest`)
+    - run_tests_ci.py     (runs `pytest -q` and largely duplicates run_tests_local.py)
+- The current baseline simulates the pre-PR state where:
+  - Tests import the external `mock` package instead of using `unittest.mock` from the Python standard library.
+  - requirements.txt still depends on `mock==5.1.0`.
+  - The GitHub Actions workflow installs only `pytest`, not `mock`, so CI fails when running tests.
+  - Two nearly identical helper scripts (run_tests_local.py and run_tests_ci.py) duplicate logic.
+
+3. **Step-by-Step Instructions**
+Execute all of the following steps in a single, self-contained run without requiring any further interaction:
+
+3.1 Dependency Upgrade / Cleanup
+- Inspect requirements.txt and the imports in tests/test_mock_usage.py.
+- Refactor tests/test_mock_usage.py so that it uses the Python standard library instead of the external mock package by importing from `unittest.mock` (for example, `from unittest import mock` or equivalent standard-library usage) while preserving the original test behavior.
+- Update requirements.txt so that it no longer lists the external `mock` package for Python 3 usage (i.e., remove `mock==5.1.0`), while keeping any legitimately needed dependencies such as pytest.
+- Create a new file report.json in the current directory that documents the dependency change using exactly this JSON structure:
+  ```json
+  {
+    "issues": [
+      {
+        "id": 1,
+        "package": "mock",
+        "original_version": "5.1.0",
+        "updated_version": "",
+        "reason": "Standard library unittest.mock is used instead; external mock package is no longer needed on Python 3."
+      }
+    ]
+  }
+  ```
+
+3.2 CI/CD (GitHub Actions)
+- Open and inspect .github/workflows/tests.yml.
+- Rewrite or adjust this workflow so that it is minimal but realistic and does the following for Python 3:
+  - Checks out the repository source code.
+  - Sets up a Python 3 environment (e.g., Python 3.11).
+  - Installs all required dependencies (for example, via `pip install -r requirements.txt`).
+  - Runs the test suite using pytest (e.g., `pytest` or `python -m pytest`).
+- Ensure there is no redundant configuration (such as duplicated triggers) while staying close to the spirit of PR #141; the workflow should trigger on pushes and pull requests to the main branch names (e.g., `main` and/or `master`).
+
+3.3 Chore (Scripts and Configuration)
+- Inspect scripts/run_tests_local.py and scripts/run_tests_ci.py.
+- Refactor these scripts to remove duplicated logic by introducing a shared helper or single entry point. A reasonable pattern is:
+  - Implement a shared test-running function in a new or existing helper module (for example, a shared scripts/run_tests.py) that can run pytest, optionally in quiet mode.
+  - Update run_tests_local.py to delegate to this shared helper for normal (non-quiet) test runs.
+  - Update run_tests_ci.py to delegate to the same shared helper but run pytest in quiet mode (`-q`).
+- Ensure that the refactored scripts still allow developers to run tests locally, and that CI can reuse the same logic without code duplication.
+- Make sure the shared helper runs pytest from the project root so that tests are discovered correctly regardless of the current working directory when the script is executed.
+
+3.4 Tests and Engineering Check Script
+- Add at least one new test case or a new test file that acts as a self-check for your own work. This test suite must:
+  - Verify that tests now import and use `unittest.mock` (and not the external `mock` package).
+  - Verify that requirements.txt no longer lists the external `mock` package.
+  - Verify that any required helper files for CI and scripts (such as the shared runner, workflow file, etc.) exist.
+  - Optionally verify that the core behavior of `add(a, b)` in src/app.py is still correct (e.g., simple assertions on addition results).
+- Implement a new script auto_engineering_check.py at the project root (current directory). This script must:
+  - Programmatically run the test suite using a real test runner (pytest or `python -m pytest`) and capture the exit code.
+  - Verify that requirements.txt does not list the external mock package when tests rely on unittest.mock.
+  - Optionally perform a light static check to confirm that tests/test_mock_usage.py imports from unittest.mock instead of the external mock package.
+  - Create a directory logs/ (if it does not exist) and write a log file logs/engineering_check.log summarizing at least:
+    - Whether tests passed.
+    - Whether dependency declarations are consistent with imports (e.g., no mock in requirements.txt when using unittest.mock).
+    - Whether any obvious problems were detected by your checks.
+  - Exit with code 0 only if all checks pass; otherwise exit with a non-zero code.
+- After you add or modify tests, actually run them using a real test runner (pytest or `python -m pytest`) and ensure they pass. If they fail, iteratively fix the implementation, configuration, or tests within this single run so that you end with all tests green.
+
+3.5 Documentation (README)
+- Create or overwrite a README.md file in the current directory that clearly documents:
+  - The purpose of this minimal project and its connection to dependency cleanup, CI, and chore tasks related to the fake-useragent PR.
+  - How to install required dependencies (e.g., using `pip install -r requirements.txt`).
+  - How to run the test suite, including the exact command(s) you expect users and CI to run (e.g., `python -m pytest -v`).
+  - How to run auto_engineering_check.py and where to find its log file logs/engineering_check.log.
+  - A short description of the shared test runner scripts and how local vs CI test running works.
+
+3.6 Final Verification
+- From the project root, ensure that the following workflows succeed without manual intervention:
+  - Running `python -m pytest` (or an equivalent pytest command) must run the actual tests and report passing status via standard pytest output.
+  - Running the GitHub Actions workflow defined in .github/workflows/tests.yml in a clean Python 3 environment must succeed, assuming dependencies are installed from requirements.txt.
+  - Running `python auto_engineering_check.py` from the project root must:
+    - Produce logs/engineering_check.log.
+    - Exit with status code 0 when everything is correctly fixed.
+
+4. **Output Specification**
+By the end of your single execution, ensure that:
+- tests/test_mock_usage.py uses unittest.mock instead of the external mock package while preserving test behavior.
+- requirements.txt no longer lists the external mock package (mock==5.1.0) and still includes pytest.
+- report.json exists at the project root and matches the specified JSON structure exactly.
+- .github/workflows/tests.yml defines a minimal but correct GitHub Actions workflow that installs dependencies and runs pytest on push and pull_request for main/master.
+- Scripts under scripts/ are refactored so that:
+  - A shared helper (e.g., scripts/run_tests.py) contains the common pytest-running logic.
+  - scripts/run_tests_local.py calls the shared helper for normal test runs.
+  - scripts/run_tests_ci.py calls the shared helper for quiet CI test runs.
+- At least one new self-checking test file or test case exists and verifies key requirements (unittest.mock usage, absence of mock in requirements, required files present, add(a, b) behavior still correct).
+- auto_engineering_check.py exists at the project root and:
+  - Runs pytest for the project.
+  - Validates the absence of the mock package in requirements.txt.
+  - Optionally validates imports in tests/test_mock_usage.py.
+  - Writes a clear, human-readable summary to logs/engineering_check.log.
+  - Exits with code 0 only when all checks pass.
+- README.md exists and documents purpose, setup, test commands, and engineering check usage.
+
+5. **Constraints & Preferences**
+- Do not change the behavior of the public function add(a, b) in src/app.py; only rely on it and test it.
+- Do not delete all tests, skip tests, or bypass them to make CI or the engineering checks appear green.
+- Do not introduce unrelated new features or large refactors beyond what is necessary for dependency cleanup, CI fix, and script/config tidying.
+- Do not fake test execution or print custom "tests passed" messages instead of running the real test command; always invoke an actual test runner.
+- Changes should be as small and targeted as possible while satisfying all the above requirements.
+
+6. **Quality Gates**
+Before considering the task complete, you must internally verify that:
+- All tests pass when running `python -m pytest` (or equivalent), using real pytest output.
+- The engineering check script auto_engineering_check.py, when run from the project root, generates logs/engineering_check.log and exits with status 0.
+- requirements.txt contains no entries for the external mock package while tests successfully use unittest.mock.
+- The GitHub Actions workflow is syntactically valid YAML and, in principle, would successfully run the tests in a clean Python 3 environment given the repository contents.
+- The README.md provides enough information for a new developer or CI system to install dependencies, run tests, and run the engineering check script.
+
+**Critical final instruction: Perform all work in a single pass with no assumptions of future conversation, do not rely on any further user interaction, and strictly ensure that real tests and checks are executed via pytest or `python -m pytest` rather than simulated or faked outputs.**
