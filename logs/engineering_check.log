@@ -1,0 +1,17 @@
+Auto Engineering Check
+tests_ok: True
+requirements_ok: True - requirements.txt is clean (no external 'mock')
+static_check_ok: True - tests/test_mock_usage.py uses unittest.mock
+
+--- Pytest Output ---
+
+============================= test session starts =============================
+platform win32 -- Python 3.14.2, pytest-8.0.0, pluggy-1.6.0
+rootdir: C:\Users\v-shuliu1\test\0128\goldeneye-prime
+collected 4 items
+
+tests\test_engineering_selfcheck.py ...                                  [ 75%]
+tests\test_mock_usage.py .                                               [100%]
+
+============================== 4 passed in 0.04s ==============================
+
