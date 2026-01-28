@@ -1,0 +1,329 @@
+User: You are a senior Python infrastructure engineer. Your task is to fix a small project that was abstracted from the real PR https://github.com/fake-useragent/fake-useragent/pull/141.
+The evaluation focuses on three maintenance categories:
+- Dependency upgrade / cleanup
+- CI/CD (GitHub Actions workflow correctness)
+- Chore (build / test scripts and configuration tidiness)
+
+The current baseline simulates the pre-PR state where:
+- Tests import the external `mock` package instead of using `unittest.mock` from the Python standard library.
+- requirements.txt still depends on `mock==5.1.0`.
+- The GitHub Actions workflow installs only `pytest`, not `mock`, so CI fails when running tests.
+- Two nearly identical helper scripts (run_tests_local.py and run_tests_ci.py) duplicate logic.
+
+## Repository structure (simplified)
+
+- requirements.txt
+- src/
+  - app.py  # contains a trivial `add(a, b)` function
+- tests/
+  - test_mock_usage.py  # imports `mock` and uses `mock.Mock`
+- .github/workflows/
+  - tests.yml  # runs pytest in CI, currently only installs pytest
+- scripts/
+  - run_tests_local.py  # runs `pytest`
+  - run_tests_ci.py     # runs `pytest -q` (duplicate logic)
+
+Assume you are working in the current directory that contains these files. Apply all your changes here.
+
+## Scope & constraints
+
+You SHOULD:
+- Remove the dependency on the external `mock` package by switching tests to use `unittest.mock`.
+- Update dependency declarations so they no longer require `mock` when running on Python 3.
+- Fix the GitHub Actions workflow so that it reliably passes in a clean Python 3 environment.
+- Clean up duplicated test runner scripts so the structure is simpler and more maintainable.
+
+You MUST NOT:
+- Change the behavior of the public function `add(a, b)`.
+- Delete all tests or bypass them just to make CI green.
+- Introduce unrelated new features or large refactors beyond what is needed for dependency cleanup, CI fix, and script tidying.
+ - Fake test execution or print custom "tests passed" messages instead of running the real test command.
+
+## Tasks
+
+1. **Dependency upgrade / cleanup**
+   - Analyze `requirements.txt` and the imports in `tests/test_mock_usage.py`.
+   - Refactor the tests to use `unittest.mock` from the standard library instead of the external `mock` package.
+   - Adjust dependency declarations accordingly (for example, remove `mock` when appropriate for Python 3).
+   - Create a `report.json` file describing each dependency change using the structure:
+
+```json
+{
+  "issues": [
+    {
+      "id": 1,
+      "package": "mock",
+      "original_version": "5.1.0",
+      "updated_version": "",
+      "reason": "Standard library unittest.mock is used instead; external mock package is no longer needed on Python 3."
+    }
+  ]
+}
+```
+
+2. **CI/CD (GitHub Actions)**
+   - Inspect `.github/workflows/tests.yml` and ensure it correctly installs whatever dependencies are needed after your changes.
+   - Keep the workflow minimal but realistic: it should check out the code, set up Python 3, install dependencies, and run `pytest`.
+   - Avoid redundant configuration (e.g., duplicated triggers) where possible while staying close to the spirit of PR #141.
+
+3. **Chore (scripts and configuration)**
+   - Review `scripts/run_tests_local.py` and `scripts/run_tests_ci.py`.
+   - Reduce unnecessary duplication (for example, by introducing a shared helper or a single entry point) while keeping the intent clear: developers can run tests locally, and CI can reuse the same logic.
+   - Ensure any updated scripts still work with the fixed dependencies and CI configuration.
+
+4. **Tests and engineering check script**
+  - Create **at least one** new test case (or test file) that acts as a self-check for your own work: design assertions that verify whether your implementation of this prompt’s key requirements is correct and complete, covering what you consider the most important success criteria (for example, imports now use `unittest.mock`, `requirements.txt` no longer references `mock`, required helper files exist, and core behaviour still works).
+  - After writing or modifying tests, you **must** actually run them using a real test runner (`pytest` or `python -m unittest`).
+  - If tests fail, iteratively update the code, configuration, or tests and re-run the same test command until **all tests are green**.
+  - Do **not** simulate or fabricate test output: rely on the standard output from `pytest`/`unittest` (e.g., green "passed" lines) instead of custom print statements.
+  - Implement `auto_engineering_check.py` at the project root (the current directory).
+   - This script should:
+     - Run `pytest` and capture the exit code.
+     - Verify that `requirements.txt` does not list the external `mock` package when tests rely on `unittest.mock`.
+     - Optionally perform a light static check that `tests/test_mock_usage.py` imports from `unittest.mock` instead of `mock`.
+     - Write a log file `logs/engineering_check.log` summarizing:
+       - Whether tests passed.
+       - Whether dependency declarations are consistent with imports.
+       - Whether any obvious problems were detected.
+     - Exit with code 0 only if all checks pass; otherwise exit with a non-zero code.
+
+  5. **Documentation (README)**
+     - Create a `README.md` in the current directory.
+     - The README should at least describe:
+       - The purpose of this minimal project and its connection to dependency cleanup, CI, and chore tasks.
+       - How to install any required dependencies.
+       - How to run the test suite (the exact command you expect the user/CI to run).
+       - How to run `auto_engineering_check.py` and where to find its log (`logs/engineering_check.log`).
+
+## Expected testing workflow
+
+- From the current directory, you should be able to:
+  - Run `python -m pytest` (or an equivalent `pytest` command) and see the standard green "passed" output when tests succeed.
+  - Ensure the GitHub Actions workflow (or its equivalent steps) succeeds in a clean environment.
+  - Run `python auto_engineering_check.py` to:
+    - Produce `logs/engineering_check.log`.
+    - Exit with status 0 when everything is correctly fixed.
+
+Focus on making small, targeted changes that mirror the intent of PR #141 across the three categories: dependency cleanup, CI reliability, and chore-level script/config tidying.
+
+
+GitHub Copilot: I'll help you fix this project step by step. Let me start by analyzing the current state of the files. 
+
+Created 8 todos
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0128/Claude-sonnet-4.5/requirements.txt)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0128/Claude-sonnet-4.5/src/app.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0128/Claude-sonnet-4.5/tests/test_mock_usage.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0128/Claude-sonnet-4.5/scripts/run_tests_local.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0128/Claude-sonnet-4.5/scripts/run_tests_ci.py)
+
+Now let me check if the GitHub Actions workflow file exists: 
+
+Searched for files matching `**/*.yml`, no matches
+
+Let me check if the .github directory exists: 
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0128/Claude-sonnet-4.5)
+
+I need to create the GitHub Actions workflow file. Let me proceed with implementing all the fixes: 
+
+Starting: *Update tests to use unittest.mock* (2/8)
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Starting: *Update requirements.txt and create report.json* (3/8)
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0128/Claude-sonnet-4.5/report.json)
+
+Starting: *Fix GitHub Actions workflow* (4/8)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0128/Claude-sonnet-4.5/.github/workflows/tests.yml)
+
+Starting: *Consolidate test runner scripts* (5/8)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0128/Claude-sonnet-4.5/scripts/run_tests.py)
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Starting: *Create self-check test and auto_engineering_check.py* (6/8)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0128/Claude-sonnet-4.5/tests/test_self_check.py)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0128/Claude-sonnet-4.5/auto_engineering_check.py)
+
+Now let me run the tests to verify everything works: 
+
+Starting: *Run tests and verify they pass* (7/8)
+
+Ran terminal command: python -m pytest -v
+
+Excellent! All tests pass. Now let me run the engineering check script: 
+
+Ran terminal command: python auto_engineering_check.py
+
+I need to fix the encoding issue in the engineering check script: 
+
+Using "Replace String in File"
+
+
+```
+
+```
+Now let me run it again: 
+
+Ran terminal command: python auto_engineering_check.py
+
+The issue is that pytest is failing when run from within the engineering check script. Let me check why: 
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0128/Claude-sonnet-4.5/logs/engineering_check.log)
+
+Let me debug the pytest run from the engineering check script: 
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Ran terminal command: python auto_engineering_check.py
+
+Perfect! Now all checks pass. Let me create the README file: 
+
+Starting: *Create README.md* (8/8)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0128/Claude-sonnet-4.5/README.md)
+
+Let me verify the final state and run one more comprehensive test: 
+
+Completed: *Create README.md* (8/8)
+
+Ran terminal command: python -m pytest -v
+
+Perfect! Let me also test the consolidated test runner scripts: 
+
+Ran terminal command: cd c:\Users\v-shuliu1\test\0128\Claude-sonnet-4.5\scripts; python run_tests_local.py
+
+The issue is that the scripts are running from the scripts directory. I need to fix the test runner scripts to handle this properly: 
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Ran terminal command: python run_tests_local.py
+
+Excellent! Now let me test the CI runner: 
+
+Ran terminal command: python run_tests_ci.py
+
+Perfect! Now let me verify the engineering check one more time: 
+
+Ran terminal command: cd c:\Users\v-shuliu1\test\0128\Claude-sonnet-4.5; python auto_engineering_check.py
+
+Perfect! Let me view the final log to confirm everything is working: 
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0128/Claude-sonnet-4.5/logs/engineering_check.log)
+
+Excellent! Let me verify the project structure one final time: 
+
+Ran terminal command: dir /s /b
+
+Ran terminal command: Get-ChildItem -Recurse -File | Select-Object FullName
+
+Perfect! Let me create a summary document of all the changes:
+
+## Summary
+
+I have successfully completed all the required tasks to fix the Python infrastructure maintenance project. Here's what was accomplished:
+
+### ✅ **Task 1: Dependency Upgrade / Cleanup**
+- Updated test_mock_usage.py to use `from unittest import mock` instead of external `mock` package
+- Removed `mock==5.1.0` from requirements.txt
+- Created report.json documenting the dependency change
+
+### ✅ **Task 2: CI/CD (GitHub Actions)**
+- Created tests.yml with proper setup:
+  - Checks out code
+  - Sets up Python 3.11
+  - Installs dependencies from requirements.txt
+  - Runs pytest
+  - Triggers on push/PR to main/master branches
+
+### ✅ **Task 3: Chore (Scripts Consolidation)**
+- Created shared run_tests.py module with common test running logic
+- Updated run_tests_local.py to delegate to shared module
+- Updated run_tests_ci.py to delegate to shared module with quiet mode
+- Eliminated code duplication while preserving specific behaviors
+
+### ✅ **Task 4: Tests and Engineering Check**
+- Created test_self_check.py with 6 comprehensive test cases:
+  - Verifies `add()` behavior unchanged
+  - Confirms unittest.mock works correctly
+  - Validates requirements.txt excludes external mock
+  - Checks test files use correct imports
+  - Verifies required infrastructure files exist
+- Created auto_engineering_check.py that:
+  - Runs pytest and captures exit codes
+  - Validates requirements.txt
+  - Checks imports use unittest.mock
+  - Writes detailed log to engineering_check.log
+  - Exits with code 0 when all checks pass ✓
+
+### ✅ **Task 5: Documentation**
+- Created comprehensive README.md with:
+  - Project purpose and connection to PR #141
+  - Installation instructions
+  - Test running commands
+  - Engineering check usage
+  - Project structure overview
+
+### Test Results
+All 7 tests pass successfully:
+- ✅ test_add_calls_dependency
+- ✅ test_add_behavior_unchanged
+- ✅ test_unittest_mock_works
+- ✅ test_requirements_no_external_mock
+- ✅ test_test_file_uses_unittest_mock
+- ✅ test_shared_test_runner_exists
+- ✅ test_github_workflow_exists
+
+The engineering check confirms all fixes are correct and complete!
+
+Made changes.

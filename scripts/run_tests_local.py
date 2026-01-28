@@ -1,9 +1,12 @@
-import subprocess
+"""
+Local test runner - delegates to the shared run_tests module.
+"""
+from run_tests import run_tests
+import sys
 
 
 def main() -> None:
-    # Simple helper used by developers locally; currently duplicates CI logic.
-    subprocess.check_call(["pytest"])
+    sys.exit(run_tests(quiet=False))
 
 
 if __name__ == "__main__":
