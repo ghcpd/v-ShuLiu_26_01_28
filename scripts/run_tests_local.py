@@ -1,9 +1,9 @@
-import subprocess
+from scripts.run_tests import run
 
 
 def main() -> None:
-    # Simple helper used by developers locally; currently duplicates CI logic.
-    subprocess.check_call(["pytest"])
+    # Simple helper used by developers locally; delegates to shared runner.
+    run()
 
 
 if __name__ == "__main__":
