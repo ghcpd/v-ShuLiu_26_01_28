@@ -1,10 +1,11 @@
-import subprocess
+from scripts.run_tests import run_tests
 
 
 def main() -> None:
-    # Almost identical to run_tests_local.py; this duplication is intentional
-    # to expose a Chore-style clean-up opportunity.
-    subprocess.check_call(["pytest", "-q"])
+    # Delegates to shared runner with quiet flag for CI verbosity control.
+    exit_code = run_tests(["-q"])
+    if exit_code:
+        raise SystemExit(exit_code)
 
 
 if __name__ == "__main__":
