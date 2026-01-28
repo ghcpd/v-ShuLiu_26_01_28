@@ -1,4 +1,4 @@
-import mock
+from unittest import mock
 
 from src.app import add
 
